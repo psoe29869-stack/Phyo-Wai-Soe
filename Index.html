@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Habit Tracker</title>
+    <link href="https://fonts.cdnfonts.com/css/amazgoda" rel="stylesheet">
+    <style>
+        body {
+            background-image: url(clouds1.jpg);
+            background-size: cover;
+            background-color: rgb(255, 227, 227);
+            background-blend-mode: lighten;
+            text-align: center;
+            font-family: 'AmazGoDa', sans-serif;
+        }
+        #title {
+            margin-top: 50px;
+            line-height: 1;
+        }
+        #subtitle {
+            opacity: 0.7;
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+        #calendarContainer {
+            display: flex;
+        }
+        #calendarDiv {
+            background-color: rgb(255, 255, 255);
+            border-radius: 10px 10px 20px 20px;
+            margin: auto;
+            text-align: center;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        #calendarHeading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 10px 10px 0px 0px;
+            border: 2px solid black;
+            padding: 10px 20px;
+            background-color: pink;
+        }
+        #habitTitle {
+            cursor: pointer;
+            margin: 0;
+            font-weight: bold;
+        }
+        #totalDays {
+            margin: 0;
+            font-weight: bold;
+        }
+        #calendarContent {
+            padding: 20px;
+            border: 2px solid black;
+            border-top: none;
+            border-radius: 0 0 20px 20px;
+        }
+        #tracker {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+        .day {
+            padding: 12px 0;
+            font-size: 15px;
+            text-align: center;
+            border-radius: 50%;
+            border: 2px solid black;
+            background-color: pink;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+        }
+        /* Completed/Checked ဖြစ်သွားရင် ပြမည့် Style */
+        .day.completed {
+            background-color: #4CAF50 !important;
+            color: white;
+        }
+        /* လွတ်နေသော ကွက်များအတွက် Style */
+        .day.empty {
+            background-color: transparent !important;
+            border: none !important;
+            cursor: default;
+        }
+        #resetButton {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #ff6b6b;
+            color: white;
+            border: 2px solid black;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        #resetButton:hover {
+            background-color: #ff5252;
+        }
+    </style>
+</head>
+<body>
+    <h1 id="title">Month</h1>
+    <h2 id="subtitle">Monthly Habit Tracker For My Girl</h2>
+
+    <div id="calendarContainer">
+        <div id="calendarDiv">
+            <div id="calendarHeading">
+                <p id="habitTitle">My New Habit</p>
+                <p id="totalDays">0/31</p>
+            </div>
+            <div id="calendarContent">
+                <div id="tracker"></div>
+            </div>
+        </div>
+    </div>
+    <button id="resetButton">Reset Tracker</button>
+
+<script>
+    var date = new Date();
+    var currentMonth = date.getMonth();
+    var currentDate = date.getDate();
+    var currentYear = date.getFullYear();
+
+    var months = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    ];
+
+    document.getElementById("title").innerHTML = months[currentMonth];
+
+    // LocalStorage မှ Habit Title ယူရန် သို့မဟုတ် Default သတ်မှတ်ရန်
+    var savedHabit = localStorage.getItem("habitTitle") || "Click to set habit";
+    var habitTitle = document.getElementById("habitTitle");
+    habitTitle.innerHTML = savedHabit;
+
+    habitTitle.onclick = function() {
+        let habits = prompt("What's your habit?", habitTitle.innerHTML);
+        if (habits !== null && habits.trim() !== "") {
+            habitTitle.innerHTML = habits;
+            localStorage.setItem("habitTitle", habits);
+        }
+    };
+
+    var daysInTheMonthList = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if ((currentYear % 4 === 0 && currentYear % 100 !== 0) || (currentYear % 400 === 0)) {
+        daysInTheMonthList[1] = 29;
+    }
+    var daysInThisMonth = daysInTheMonthList[currentMonth];
+
+    // LocalStorage မှ Check ထားသော ရက်များကို ယူရန်
+    var completedDays = JSON.parse(localStorage.getItem("completedDays")) || [];
+
+    var tracker = document.getElementById("tracker");
+    var totalDays = document.getElementById("totalDays");
+
+    function updateProgress() {
+        totalDays.innerHTML = completedDays.length + "/" + daysInThisMonth;
+    }
+
+    // လအစ၏ နေ့ရက်ကို တွက်ချက်ခြင်း (Sunday = 0, Monday = 1, ...)
+    var firstDayIndex = new Date(currentYear, currentMonth, 1).getDay();
+
+    // ပြက္ခဒိန် ကွက်များ ရေးဆွဲခြင်း
+    function renderCalendar() {
+        tracker.innerHTML = "";
+        
+        // လမစမီ လွတ်နေသော ကွက်များ ထည့်ခြင်း
+        for (let x = 0; x < firstDayIndex; x++) {
+            let emptyDiv = document.createElement("div");
+            emptyDiv.classList.add("day", "empty");
+            tracker.appendChild(emptyDiv);
+        }
+
+        // လအတွင်းရှိ ရက်များ ထည့်ခြင်း
+        for (let dayNum = 1; dayNum <= daysInThisMonth; dayNum++) {
+            let dayDiv = document.createElement("div");
+            dayDiv.classList.add("day");
+            dayDiv.innerHTML = dayNum;
+
+            // ဒီနေ့ရက်စွဲကို အနီရောင် Border ထည့်ခြင်း
+            if (dayNum === currentDate) {
+                dayDiv.style.border = "3px solid #ff1744";
+            }
+
+            // ယခင်က Check ခြစ်ထားခဲ့ရင် အရောင်စိမ်းပေးခြင်း
+            if (completedDays.includes(dayNum)) {
+                dayDiv.classList.add("completed");
+            }
+
+            // Click နှိပ်လျှင် Toggle လုပ်ခြင်း (Check / Uncheck)
+            dayDiv.onclick = function() {
+                if (completedDays.includes(dayNum)) {
+                    completedDays = completedDays.filter(d => d !== dayNum);
+                    dayDiv.classList.remove("completed");
+                } else {
+                    completedDays.push(dayNum);
+                    dayDiv.classList.add("completed");
+                }
+                localStorage.setItem("completedDays", JSON.stringify(completedDays));
+                updateProgress();
+            };
+
+            tracker.appendChild(dayDiv);
+        }
+        updateProgress();
+    }
+
+    // Reset Button လုပ်ဆောင်ချက်
+    document.getElementById("resetButton").onclick = function() {
+        if (confirm("Are you sure you want to reset all progress?")) {
+            completedDays = [];
+            localStorage.removeItem("completedDays");
+            renderCalendar();
+        }
+    };
+
+    renderCalendar();
+</script>
+</body>
+</html>
